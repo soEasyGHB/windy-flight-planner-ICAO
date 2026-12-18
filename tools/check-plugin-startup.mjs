@@ -25,6 +25,7 @@ try {
   assert.equal(unexpected.length,0,`Unresolved names:\n${unexpected.join('\n')}`);
   const compiled=readFileSync(output,'utf8');
   const plannerRequests=[];
+  const catPlannerRequests=[];
   const redrawListeners=new Set();
   let currentForecastTimestamp=Date.parse('2026-11-16T18:00:00Z');
   let acceptStoreUpdates=true;
@@ -48,7 +49,7 @@ try {
     }},
     '@windy/map':{map:{removeLayer(){}}},
     'svelte':{onMount(){},onDestroy(){}},
-    './pluginConfig':{default:{title:'Flight Route Analyzer'}},
+    './pluginConfig':{default:{title:'Flight Route Analyzer',name:'windy-plugin-flight-route-analyzer'}},
     './navdataConfig':{NAVDATA_GITHUB_REPO:'https://example.invalid'},
     './routeGpx':{
       departureIsoUtc:(date,time)=>{
@@ -68,6 +69,7 @@ try {
         };
       }
     },
+    './windyPlannerCat':{openPlannerWithCat:async (...args)=>{catPlannerRequests.push(args);}},
     './gpxDownload':{
       prepareGpxPayload:(route,options)=>({
         xml:`<gpx>${options.departureUtc}</gpx>`,filename:'route.gpx',partial:false,pointCount:2,routeCount:1
@@ -105,19 +107,15 @@ try {
   assert.equal(vm.runInContext('gpxXml',sandbox),'<gpx>2026-11-16T18:20:00Z</gpx>');
   assert.equal(vm.runInContext('windyPlannerNote',sandbox),'Ссылка сформирована',
     'Only the short success message should be displayed');
-  // Native iPad picker may not have sent an input/change event before the
-  // user taps the existing link. Block stale navigation, do not modify href.
-  const click={prevented:false,preventDefault(){this.prevented=true;}};
-  sandbox.click=click;
+  // The user can tap the planner button before the iPad picker emits a change.
   timeField.value='21:00';
-  vm.runInContext('checkGeneratedLinkFreshness(click)',sandbox,{timeout:2000});
-  assert.equal(click.prevented,true,'Old href must not open if native field changed silently');
+  await vm.runInContext('openCatPlanner()',sandbox,{timeout:2000});
+  assert.equal(catPlannerRequests.length,0,'Stale UTC must not be sent to the planner');
   assert.equal(vm.runInContext('windyPlannerUrl',sandbox),'');
   timeField.value='18:20';
   vm.runInContext('generateWindyPlannerLink()',sandbox,{timeout:2000});
-  click.prevented=false;
-  vm.runInContext('checkGeneratedLinkFreshness(click)',sandbox,{timeout:2000});
-  assert.equal(click.prevented,false,'Confirmed correct URL should remain a normal anchor');
+  await vm.runInContext('openCatPlanner()',sandbox,{timeout:2000});
+  assert.deepEqual(catPlannerRequests,[[userTestedUrl,'windy-plugin-flight-route-analyzer']]);
 
   // Changing either input MUST invalidate the previously generated URL.
   timeField.value='21:00';
@@ -149,7 +147,7 @@ try {
   assert.equal(vm.runInContext('gpxXml',sandbox),'<gpx>2026-11-13T01:20:00Z</gpx>',
     'Changing UTC fields should regenerate GPX without a new route build');
   assert.equal(vm.runInContext('gpxDownloadHref',sandbox),'blob:new-dated-gpx');
-  console.log('PASS: Svelte startup, hourly URL and GPX share (no experimental handoff)');
+  console.log('PASS: Svelte startup, IFR handoff with confirmed UTC, and GPX share');
 }finally{
   rmSync(entry,{force:true});rmSync(temp,{recursive:true,force:true});
 }

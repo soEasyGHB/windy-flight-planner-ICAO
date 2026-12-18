@@ -18,14 +18,12 @@ assert(main.includes('on:click={sharePlannerGpx}>Скачать GPX</button>'),'
 assert(!main.includes('on:click={openNativePlanner}'),'Empty native planner button removed');
 assert(!src.includes('function openNativePlanner()'),'Unused planner method removed');
 assert.equal((main.match(/<button\b/g)||[]).length,5,'Route/clear, GPX, hourly URL, and IFR with CAT');
-assert(main.includes('href={windyPlannerUrl} target="_blank"'), 'User-tested URL must be a regular anchor for iPad support');
+assert(!main.includes('href={windyPlannerUrl}'), 'The URL preview has a single planner button');
 assert(main.includes('on:click={generateWindyPlannerLink}'), 'Explicit hourly link generation');
 assert(!main.includes('openExperimentalNativePlanner'),'Experimental control removed');
-assert(main.includes('on:click={checkGeneratedLinkFreshness}'), 'An uncommitted iPad time change must block a stale link without mutating href');
 assert(main.includes('id="fr-windy-generated-url"'), 'Visible URL for manual Safari verification');
 assert(!main.includes('copyWindyPlannerLink')&&!src.includes('function copyWindyPlannerLink'), 'Remove Copy URL button and handler');
-assert(main.includes('>Открыть планировщик</a>'));
-assert(main.includes('on:click={openCatPlanner} disabled={openingCatPlanner}>Открыть IFR с CAT</button>'));
+assert(main.includes('on:click={openCatPlanner} disabled={openingCatPlanner}>Открыть в планировщике</button>'));
 assert(main.includes('{#if windyPlannerUrl}'), 'Do not expose a stale link before manual generation');
 assert(src.includes('buildWindyPlannerUrl(parsed,requestedUtc)'));
 assert(!src.includes("bcast.emit('rqstOpen','rplanner',handoff.params)"),'Experimental handoff removed');
@@ -58,8 +56,6 @@ assert(src.includes('min-height:172px'),'Route textarea doubled in minimum heigh
 assert(src.includes('height:34px;min-height:34px;padding:0 6px;text-align:center;vertical-align:middle'),'Center the native UTC input contents vertically');
 assert(src.includes('::-webkit-datetime-edit-fields-wrapper') && src.includes('display:flex;height:100%;align-items:center;justify-content:center'),'Center Safari date/time text vertically');
 assert(src.includes('font-size:12px;line-height:14px;margin-bottom:2px'),'Compact date/time labels');
-assert(main.includes('>Открыть планировщик</a>'),'Working Windy URL integration intact');
-assert(!src.includes('anchor.href=link.url'), 'Never modify href in the click event');
 assert(src.includes("document.getElementById('fr-etd-time')"), 'Generate from live input value');
 assert(src.includes('const link=buildWindyPlannerUrl(parsed,requestedUtc)'), 'Build nearest-hour URL on click');
 assert(src.includes("windyPlannerNote='Ссылка сформирована'"), 'Success status must be concise');
@@ -81,4 +77,4 @@ for(const file of ['earth_fix.dat','earth_nav.dat','earth_awy.dat','navdata.zip'
  assert(settings.includes(file),`AIRAC instructions missing: ${file}`);
 assert(!/X-Plane|X.PLANE|\bGitHub\b|Гитхаб|github\.com|navdata-input\/|Custom Data\//.test(settings), 'User-facing navigation settings must not mention technical source systems');
 assert(!src.includes('function openSyncWorkflow()')&&!src.includes('function openGitHubUpload()'),'Unused UI handlers removed');
-console.log('PASS: native link and IFR with CAT, GPX, centered compact layout');
+console.log('PASS: single IFR planner button, route URL preview, GPX, centered compact layout');

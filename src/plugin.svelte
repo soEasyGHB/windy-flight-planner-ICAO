@@ -34,8 +34,7 @@
           <p class="fr-url-status">{windyPlannerNote}</p>
           <input id="fr-windy-generated-url" type="text" readonly aria-label="Ссылка Windy" value={windyPlannerUrl} on:focus={selectWindyUrlInput} />
           <div class="fr-export-actions">
-            <a class="fr-force-handoff" href={windyPlannerUrl} target="_blank" rel="noopener noreferrer" on:click={checkGeneratedLinkFreshness}>Открыть планировщик</a>
-            <button type="button" class="fr-prepare-url" on:click={openCatPlanner} disabled={openingCatPlanner}>Открыть IFR с CAT</button>
+            <button type="button" class="fr-prepare-url" on:click={openCatPlanner} disabled={openingCatPlanner}>Открыть в планировщике</button>
           </div>
         </div>
       {:else if windyPlannerNote}
@@ -328,29 +327,26 @@
       status='Не удалось сформировать ссылку: '+String(err);
     }
   }
-  function checkGeneratedLinkFreshness(event:MouseEvent):void {
-    // Do not mutate href on click. Only stop navigation if Safari still shows
-    // a different date/time than the values used to prepare this URL.
+  function checkGeneratedLinkFreshness():boolean {
+    // Safari can show a changed date/time before emitting an input event.
     try {
-      const dateField=document.getElementById('fr-etd-date') as HTMLInputElement|null;
-      const timeField=document.getElementById('fr-etd-time') as HTMLInputElement|null;
-      const current=departureIsoUtc(dateField?.value??etdDate,timeField?.value??etdTime);
+      const current=currentDeparture().iso;
       if(!windyPlannerUrl||current!==generatedDepartureUtc)throw Error('Дата или время изменились после формирования ссылки');
+      return true;
     }catch(err) {
-      event.preventDefault();
       windyPlannerUrl='';generatedDepartureUtc='';
       windyPlannerNote='Ссылка не сформирована';
       status='Ссылка устарела. Сформируй URL заново. '+String(err);
+      return false;
     }
   }
-  async function openCatPlanner(event:MouseEvent):Promise<void> {
-    checkGeneratedLinkFreshness(event);
-    if (!windyPlannerUrl || openingCatPlanner) return;
+  async function openCatPlanner():Promise<void> {
+    if (openingCatPlanner || !checkGeneratedLinkFreshness()) return;
     openingCatPlanner=true;
     try {
       await openPlannerWithCat(windyPlannerUrl,config.name);
     } catch (err) {
-      windyPlannerNote=err instanceof Error ? err.message : 'Не удалось открыть IFR с CAT.';
+      windyPlannerNote=err instanceof Error ? err.message : 'Не удалось открыть планировщик.';
     } finally {
       openingCatPlanner=false;
     }
@@ -447,8 +443,8 @@
   .flightplanner #fr-etd-date::-webkit-date-and-time-value,.flightplanner #fr-etd-time::-webkit-date-and-time-value {display:flex;height:100%;align-items:center;justify-content:center;text-align:center;}
   .flightplanner #fr-etd-date::-webkit-calendar-picker-indicator,.flightplanner #fr-etd-time::-webkit-calendar-picker-indicator {align-self:center;margin-top:0;margin-bottom:0;}
   .flightplanner .fr-buttons,.flightplanner .fr-export-actions {display:flex;gap:8px;flex-wrap:wrap;margin-top:11px;}
-  .flightplanner .fr-buttons > button,.flightplanner .fr-export-actions > button,.flightplanner .fr-export-actions > a {flex:1 1 160px;text-align:center;}
-  .flightplanner .fr-force-handoff,.flightplanner .fr-prepare-url {display:flex;align-items:center;justify-content:center;box-sizing:border-box;border-radius:8px;min-height:44px;padding:9px 12px;background:#27648c;color:#fff;border:1px solid #1c567c;font:inherit;font-weight:700;text-decoration:none;cursor:pointer;}
+  .flightplanner .fr-buttons > button,.flightplanner .fr-export-actions > button {flex:1 1 160px;text-align:center;}
+  .flightplanner .fr-prepare-url {display:flex;align-items:center;justify-content:center;box-sizing:border-box;border-radius:8px;min-height:44px;padding:9px 12px;background:#27648c;color:#fff;border:1px solid #1c567c;font:inherit;font-weight:700;cursor:pointer;}
   .flightplanner .fr-prepare-url:disabled {opacity:.55;cursor:not-allowed;}
   .flightplanner .fr-url-preview {margin-top:12px;padding:10px;border:1px solid #a8bccb;border-radius:8px;background:#465563;color:#fff;min-width:0;}
   .flightplanner .fr-url-preview .fr-url-status {margin:0 0 9px;line-height:1.45;color:#fff;}

@@ -2,11 +2,9 @@ import bcast from '@windy/broadcast';
 import plugins from '@windy/plugins';
 import store from '@windy/store';
 
-const PRESETS = [
-  { low: '250h', high: '200h', label: 'FL340–FL390' },
-  { low: '250h', high: '250h', label: 'FL340' },
-  { low: '200h', high: '200h', label: 'FL390' },
-] as const;
+const LOWER_LEVEL = '250h';
+const UPPER_LEVEL = '200h';
+const CAT_RANGE = `${LOWER_LEVEL}-${UPPER_LEVEL}` as const;
 
 let removeControl: (() => void) | undefined;
 
@@ -33,8 +31,11 @@ function attachCatSelector(panel: HTMLElement): () => void {
   const select = document.createElement('select');
   select.id = 'fr-ifr-cat-range';
   select.setAttribute('aria-label', 'Эшелоны CAT на карте');
-  select.append(new Option('CAT: эшелоны', '', true, true));
-  select.options[0].disabled = true;
+  const placeholder = new Option('CAT: эшелоны', '', true, true);
+  placeholder.disabled = true;
+  placeholder.hidden = true;
+  const range = new Option('CAT: FL340–FL390', CAT_RANGE);
+  select.append(placeholder, range);
   Object.assign(select.style, {
     minHeight: '32px',
     maxWidth: '100%',
@@ -44,10 +45,6 @@ function attachCatSelector(panel: HTMLElement): () => void {
     border: '1px solid #888',
     borderRadius: '6px',
   });
-
-  for (const { low, high, label } of PRESETS) {
-    select.append(new Option('CAT: ' + label, low + '-' + high));
-  }
 
   const footer = document.createElement('div');
   footer.style.cssText = 'display:flex;justify-content:center;padding:4px 8px';
@@ -61,22 +58,18 @@ function attachCatSelector(panel: HTMLElement): () => void {
     if (!nativeControl && footer.parentElement !== panel) panel.append(footer);
     const target = nativeControl ?? footer;
     const available = store.get('availLevels');
-    for (const [i, { low, high }] of PRESETS.entries()) {
-      select.options[i + 1].disabled = !available.includes(low) || !available.includes(high);
-    }
-    const current = store.get('levelsRange');
-    select.value = Array.from(select.options).some(option => option.value === current && !option.disabled)
-      ? current
+    range.disabled = !available.includes(LOWER_LEVEL) || !available.includes(UPPER_LEVEL);
+    select.value = !range.disabled && store.get('levelsRange') === CAT_RANGE
+      ? CAT_RANGE
       : '';
     if (select.parentElement !== target) target.append(select);
     if (nativeControl) footer.remove();
   };
 
   select.addEventListener('change', () => {
-    const preset = PRESETS[select.selectedIndex - 1];
-    if (preset && !select.selectedOptions[0].disabled && store.get('overlay') === 'turbulence') {
-      store.set('level', preset.high);
-      store.set('levelsRange', `${preset.low}-${preset.high}`);
+    if (select.value === CAT_RANGE && !range.disabled && store.get('overlay') === 'turbulence') {
+      store.set('level', UPPER_LEVEL);
+      store.set('levelsRange', CAT_RANGE);
     }
     update();
   });
