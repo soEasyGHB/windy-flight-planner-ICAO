@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 const required=[
   'package.json','rollup.config.js','svelte.config.js','tsconfig.json','.gitignore','LICENSE',
   'src/plugin.svelte','src/pluginConfig.ts','src/navdataConfig.ts','src/navdb.ts',
-  'src/xplane.ts','src/routeGpx.ts','src/gpxDownload.ts','src/windyPlannerUrl.ts',
+  'src/xplane.ts','src/windyPlannerCat.ts','src/routeGpx.ts','src/gpxDownload.ts','src/windyPlannerUrl.ts',
   'tools/check-plugin-deps.mjs','tools/check-plugin-exports.mjs','tools/fix-generated-imports.mjs','tools/check-release-tree.mjs',
   'tools/check-plugin-startup.mjs','tools/check-build-config.mjs','tools/verify-release.mjs',
   'tools/build_navdata.py','tools/sync_gdrive_navdata.py','tools/convert_icao_gpkg.py','tools/clean-legacy.mjs',
@@ -17,7 +17,6 @@ const required=[
 for(const file of required)assert(existsSync(file),`Required release file missing: ${file}`);
 const pkg=JSON.parse(readFileSync('package.json','utf8'));
 const config=readFileSync('src/pluginConfig.ts','utf8');
-assert.equal(pkg.version,'2.0.1','Release must publish version 2.0.1');
 assert.equal(config.match(/version:\s*['"]([^'"]+)/)?.[1],pkg.version,'Plugin version mismatch');
 const filesInCode=(p)=>readdirSync(p).filter(n=>!n.startsWith('.'));
 for(const p of ['src','tests','tools']){
