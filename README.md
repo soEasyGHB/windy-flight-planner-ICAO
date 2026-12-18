@@ -1,4 +1,4 @@
-# Windy Flight Route Analyzer — 2.0.3
+# Windy Flight Route Analyzer — 2.0.4
 
 Упрощённый плагин Windy для визуализации маршрутов OFP/ICAO, экспорта GPX и открытия штатного IFR Route Planner с выбранным временем по сформированной ссылке.
 

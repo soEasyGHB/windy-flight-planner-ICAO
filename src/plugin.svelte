@@ -423,52 +423,351 @@
 </script>
 
 <style lang="less">
-  .flightplanner {font-size:13px;color:#17212b;}
-  .flightplanner .fr-main-stack {display:flex;flex-direction:column;gap:12px;margin:10px 0 14px;}
-  .flightplanner .fr-card {border:1px solid #87909a;border-radius:16px;background:#56616d;padding:16px;min-width:0;}
-  .flightplanner .fr-card h3 {font-size:15px;margin:0 0 12px;color:#fff;text-align:center;}
-  .flightplanner .fr-card label {color:#f7f9fa;display:block;margin-bottom:7px;}
-  .flightplanner .fr-card textarea {background:#788491;color:#fff;border:1px solid #b0b9c1;border-radius:7px;resize:vertical;width:100%;box-sizing:border-box;font-size:14px;padding:9px;min-height:172px;}
-  .flightplanner .fr-card textarea::placeholder {color:#e1e5e8;}
-  .flightplanner button {border-radius:8px;min-height:44px;padding:9px 12px;box-sizing:border-box;font:inherit;cursor:pointer;}
-  .flightplanner button:disabled {opacity:.55;cursor:not-allowed;}
-  .flightplanner .primary {background:#d8ecff;color:#173f5d;border:1px solid #8ea9bd;font-weight:700;}
-  .flightplanner .fr-etd-stack {display:flex;flex-direction:column;align-items:center;gap:6px;width:170px;max-width:100%;margin:0 auto 11px;}
-  .flightplanner .fr-etd-stack > div {width:100%;min-width:0;text-align:center;}
-  .flightplanner .fr-etd-stack label {display:block;text-align:center;font-size:12px;line-height:14px;margin-bottom:2px;}
-  /* Keep the native iOS date/time pickers, but center the visible glyphs vertically. */
-  .flightplanner #fr-etd-date,.flightplanner #fr-etd-time {display:flex;align-items:center;justify-content:center;width:100%;max-width:100%;min-width:0;box-sizing:border-box;height:34px;min-height:34px;padding:0 6px;text-align:center;vertical-align:middle;background:#788491;color:#fff;border:1px solid #b0b9c1;border-radius:7px;font:inherit;font-size:13px;line-height:1;color-scheme:dark;}
-  .flightplanner #fr-etd-date::-webkit-datetime-edit,.flightplanner #fr-etd-time::-webkit-datetime-edit {display:flex;flex:1;height:100%;justify-content:center;align-items:center;text-align:center;min-width:0;padding:0;}
-  .flightplanner #fr-etd-date::-webkit-datetime-edit-fields-wrapper,.flightplanner #fr-etd-time::-webkit-datetime-edit-fields-wrapper {display:flex;height:100%;align-items:center;justify-content:center;min-width:0;}
-  .flightplanner #fr-etd-date::-webkit-date-and-time-value,.flightplanner #fr-etd-time::-webkit-date-and-time-value {display:flex;height:100%;align-items:center;justify-content:center;text-align:center;}
-  .flightplanner #fr-etd-date::-webkit-calendar-picker-indicator,.flightplanner #fr-etd-time::-webkit-calendar-picker-indicator {align-self:center;margin-top:0;margin-bottom:0;}
-  .flightplanner .fr-buttons,.flightplanner .fr-export-actions {display:flex;gap:8px;flex-wrap:wrap;margin-top:11px;}
-  .flightplanner .fr-buttons > button,.flightplanner .fr-export-actions > button {flex:1 1 160px;text-align:center;}
-  .flightplanner .fr-prepare-url {display:flex;align-items:center;justify-content:center;box-sizing:border-box;border-radius:8px;min-height:44px;padding:9px 12px;background:#27648c;color:#fff;border:1px solid #1c567c;font:inherit;font-weight:700;cursor:pointer;}
-  .flightplanner .fr-prepare-url:disabled {opacity:.55;cursor:not-allowed;}
-  .flightplanner .fr-url-preview {margin-top:12px;padding:10px;border:1px solid #a8bccb;border-radius:8px;background:#465563;color:#fff;min-width:0;}
-  .flightplanner .fr-url-preview .fr-url-status {margin:0 0 9px;line-height:1.45;color:#fff;}
-  .flightplanner #fr-windy-generated-url {box-sizing:border-box;width:100%;height:40px;padding:7px 9px;border-radius:6px;border:1px solid #b0b9c1;font-size:12px;background:#fff;color:#1b3445;}
-  .flightplanner .fr-url-error {margin:10px 0 0;color:#ffe0ae;font-size:12px;}
-  .flightplanner .fr-feedback {font-size:12px;color:#e7f0f8;margin:11px 0 0;line-height:1.5;}
-  .flightplanner .fr-feedback.fr-warning {color:#ffe0ae;}
-  .flightplanner .fr-settings {border:1px solid #b7c0c7;border-radius:12px;margin:12px 0;overflow:hidden;background:#f7f9fb;}
-  .flightplanner .fr-settings > summary {padding:14px;font-weight:700;cursor:pointer;}
-  .flightplanner .fr-settings-inner {padding:0 12px 12px;}
-  .flightplanner .fr-settings-group {border-top:1px solid #d5dce3;padding:12px 0;}
-  .flightplanner .fr-settings-group > summary {font-weight:700;cursor:pointer;}
-  .flightplanner .fr-settings-body {padding-top:12px;line-height:1.5;}
-  .flightplanner .fr-settings-body a {word-break:break-word;}
-  .flightplanner .fr-settings-body .fr-small {font-size:12px;color:#515e69;}
-  .flightplanner .fr-settings-body .fr-warning {font-size:12px;color:#793911;background:#fff4e6;border-left:3px solid #d98325;padding:8px;}
-  .flightplanner .fr-info {font-size:12px;white-space:pre-wrap;}
-  .flightplanner .fr-toggle {display:flex;align-items:center;gap:9px;font-size:13px;cursor:pointer;}
-  .flightplanner .fr-toggle input {width:18px;height:18px;flex:none;}
-  .flightplanner .fr-db-actions button {flex:1 1 175px;}
-  .flightplanner .fr-scrolltable {max-width:100%;overflow-x:auto;margin-top:8px;}
-  .flightplanner table {font-size:12px;border-collapse:collapse;min-width:400px;}
-  .flightplanner th,.flightplanner td {padding:5px 8px;text-align:left;border-bottom:1px solid #ced6dd;}
+  .flightplanner {
+    --fr-panel: #fff;
+    --fr-field: #f8f6f5;
+    --fr-raised: #f0edec;
+    --fr-border: #ded8d5;
+    --fr-field-border: #9c918d;
+    --fr-text: #312a28;
+    --fr-muted: #605451;
+    --fr-accent: var(--color-red, #9d0300);
+    --fr-focus: #922a24;
+    --fr-warning-bg: #fff1d9;
+    --fr-warning-text: #624010;
+    --fr-error-text: #9d211f;
+    --fr-input-scheme: light;
+    padding-block: 16px;
+    padding-inline: max(14px, calc((100% - 510px) / 2));
+    background: var(--color-background-primary, #f8f8f8);
+    color: var(--fr-text);
+    font-size: 13px;
+    line-height: 1.5;
+
+    .fr-main-stack {
+      display: grid;
+      gap: 12px;
+      margin: 12px 0;
+    }
+
+    .fr-card,
+    .fr-settings {
+      min-width: 0;
+      background: var(--fr-panel);
+      border: 1px solid var(--fr-border);
+      border-radius: 12px;
+      box-shadow: 0 2px 6px rgba(0, 0, 0, .16);
+    }
+
+    .fr-card {
+      padding: 14px;
+
+      h3 {
+        margin: 0 0 14px;
+        padding-left: 9px;
+        border-left: 3px solid #d1504c;
+        color: var(--fr-text);
+        font-size: 16px;
+        font-weight: 650;
+        line-height: 1.25;
+      }
+
+      label {
+        display: block;
+        margin-bottom: 5px;
+        color: var(--fr-muted);
+        font-weight: 500;
+      }
+    }
+
+    textarea,
+    #fr-etd-date,
+    #fr-etd-time,
+    #fr-windy-generated-url {
+      box-sizing: border-box;
+      width: 100%;
+      min-width: 0;
+      border: 1px solid var(--fr-field-border);
+      border-radius: 7px;
+      background: var(--fr-field);
+      color: var(--fr-text);
+    }
+
+    textarea {
+      display: block;
+      min-height: 172px;
+      resize: vertical;
+      padding: 10px 11px;
+      font: inherit;
+      font-family: ui-monospace, Menlo, Consolas, monospace;
+      font-size: 13px;
+      line-height: 1.5;
+
+      &::placeholder { color: var(--fr-muted); }
+    }
+
+    #fr-route-input,
+    #fr-windy-generated-url,
+    #fr-etd-date,
+    #fr-etd-time {
+      @media (pointer: coarse) { font-size: 16px; }
+    }
+
+    .fr-etd-stack {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(min(100%, 126px), 1fr));
+      gap: 8px;
+      margin-bottom: 12px;
+
+      > div {
+        min-width: 0;
+        text-align: center;
+      }
+
+      label { font-size: 12px; }
+    }
+
+    /* Center the values within the native date and time controls. */
+    #fr-etd-date,
+    #fr-etd-time {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      height: 44px;
+      padding: 0 8px;
+      text-align: center;
+      font-family: inherit;
+      font-variant-numeric: tabular-nums;
+      color-scheme: var(--fr-input-scheme);
+
+      &::-webkit-datetime-edit,
+      &::-webkit-datetime-edit-fields-wrapper,
+      &::-webkit-date-and-time-value {
+        display: flex;
+        flex: 1;
+        align-items: center;
+        justify-content: center;
+        height: 100%;
+        min-width: 0;
+        padding: 0;
+      }
+
+      &::-webkit-calendar-picker-indicator {
+        align-self: center;
+        margin: 0;
+      }
+    }
+
+    .fr-buttons,
+    .fr-export-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-top: 12px;
+
+      > button { flex: 1 1 112px; }
+    }
+
+    button {
+      box-sizing: border-box;
+      min-height: 44px;
+      padding: 8px 11px;
+      border: 1px solid var(--fr-field-border);
+      border-radius: 7px;
+      background: var(--fr-raised);
+      color: var(--fr-text);
+      font: inherit;
+      font-weight: 600;
+      text-align: center;
+      cursor: pointer;
+
+      &:disabled {
+        opacity: .58;
+        cursor: not-allowed;
+      }
+
+      @media (hover: hover) {
+        &:hover:not(:disabled) { filter: brightness(1.19); }
+      }
+    }
+
+    #fr-section-route ~ .fr-buttons > .primary,
+    .fr-prepare-url,
+    .fr-db-actions .primary {
+      border-color: #b25d59;
+      background: var(--fr-accent);
+      color: #fff;
+    }
+
+    textarea:focus-visible,
+    input:focus-visible,
+    button:focus-visible,
+    a:focus-visible,
+    summary:focus-visible {
+      outline: 2px solid var(--fr-focus);
+      outline-offset: 2px;
+    }
+
+    .fr-url-preview {
+      min-width: 0;
+      margin-top: 14px;
+      padding: 12px;
+      border: 1px solid var(--fr-border);
+      border-radius: 8px;
+      background: var(--fr-field);
+    }
+
+    .fr-url-status {
+      margin: 0 0 8px;
+      color: var(--fr-muted);
+      font-weight: 600;
+    }
+
+    #fr-windy-generated-url {
+      height: 44px;
+      padding: 8px 10px;
+      background: var(--fr-panel);
+      font-family: inherit;
+    }
+
+    .fr-url-error { color: var(--fr-error-text); }
+    .fr-feedback, .fr-info, .fr-small, .fr-url-error { font-size: 12px; }
+    .fr-info { white-space: pre-wrap; }
+
+    .fr-settings { margin: 12px 0; }
+
+    .fr-settings summary {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      box-sizing: border-box;
+      min-height: 44px;
+      font-weight: 600;
+      cursor: pointer;
+      list-style: none;
+
+      &::-webkit-details-marker { display: none; }
+
+      &::after {
+        content: "";
+        box-sizing: border-box;
+        flex: 0 0 7px;
+        height: 7px;
+        margin: 0 3px 3px;
+        border-right: 1.5px solid var(--fr-muted);
+        border-bottom: 1.5px solid var(--fr-muted);
+        transform: rotate(45deg);
+      }
+
+      &:focus-visible { outline-offset: -3px; }
+    }
+
+    .fr-settings > summary { padding: 4px 14px; }
+
+    .fr-settings[open] > summary::after,
+    .fr-settings-group[open] > summary::after,
+    .fr-coordinates[open] > summary::after {
+      margin-bottom: 0;
+      transform: rotate(225deg);
+    }
+
+    .fr-settings-inner { padding: 0 14px; }
+    .fr-settings-group { border-top: 1px solid var(--fr-border); }
+    .fr-settings-body { padding: 0 0 12px; }
+
+    .fr-settings-body a {
+      color: var(--fr-focus);
+      overflow-wrap: anywhere;
+      text-decoration: underline;
+      text-underline-offset: 2px;
+    }
+
+    .fr-settings-body code {
+      padding: 1px 3px;
+      border-radius: 3px;
+      background: var(--fr-field);
+      color: var(--fr-muted);
+    }
+
+    .fr-small { color: var(--fr-muted); }
+
+    .fr-settings-body .fr-warning {
+      padding: 7px 9px;
+      border-left: 3px solid #d49500;
+      border-radius: 4px;
+      background: var(--fr-warning-bg);
+      color: var(--fr-warning-text);
+      font-size: 12px;
+    }
+
+    .fr-toggle {
+      display: flex;
+      align-items: center;
+      gap: 9px;
+      min-height: 44px;
+      cursor: pointer;
+
+      input {
+        width: 18px;
+        height: 18px;
+        flex: none;
+        accent-color: var(--fr-accent);
+      }
+    }
+
+    .fr-scrolltable {
+      max-width: 100%;
+      overflow-x: auto;
+      border: 1px solid var(--fr-border);
+      border-radius: 7px;
+      background: var(--fr-field);
+    }
+
+    table {
+      min-width: 340px;
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 12px;
+      font-variant-numeric: tabular-nums;
+    }
+
+    th, td {
+      padding: 6px 8px;
+      border-bottom: 1px solid var(--fr-border);
+      text-align: left;
+    }
+
+    th { background: var(--fr-raised); }
+    tr:last-child td { border-bottom: 0; }
+  }
+
+  :global(.dark-content) .flightplanner,
+  .flightplanner:global(.dark-content) {
+    --fr-panel: #333;
+    --fr-field: #272727;
+    --fr-raised: #404040;
+    --fr-border: #515151;
+    --fr-field-border: #767676;
+    --fr-text: #f8f8f8;
+    --fr-muted: #d3cecb;
+    --fr-focus: var(--color-orange-light, #ffe3a1);
+    --fr-warning-bg: #463820;
+    --fr-warning-text: #ffe3a1;
+    --fr-error-text: #ffb8af;
+    --fr-input-scheme: dark;
+  }
+
+  :global(#device-desktop) .flightplanner .plugin__title,
+  :global(#device-tablet) .flightplanner .plugin__title,
+  :global(#device-mobile) .flightplanner .plugin__title {
+    margin-bottom: 16px;
+    color: var(--fr-text);
+    font-size: 23px;
+    font-weight: 600;
+    line-height: 1.2;
+  }
+
   :global(.fr-route-fix-tooltip) {background:rgba(255,255,255,.95)!important;color:#24333e!important;border:1px solid #64717a!important;font-weight:700!important;box-shadow:none!important;}
   :global(.fr-waypoint) {font-size:12px;font-weight:700;color:#fff;background:#303f4d;border-radius:5px;padding:2px 5px;white-space:nowrap;}
-  @media(max-width:600px){.flightplanner .fr-card {padding:12px;}.flightplanner .fr-settings-inner {padding:0 10px 10px;}}
 </style>
