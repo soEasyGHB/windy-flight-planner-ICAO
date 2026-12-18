@@ -594,6 +594,7 @@
     #fr-section-route ~ .fr-buttons > .primary,
     .fr-prepare-url,
     .fr-db-actions .primary {
+      flex-basis: 156px;
       border-color: #b25d59;
       background: var(--fr-accent);
       color: #fff;
