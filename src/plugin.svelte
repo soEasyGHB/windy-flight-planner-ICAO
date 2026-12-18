@@ -35,6 +35,7 @@
           <input id="fr-windy-generated-url" type="text" readonly aria-label="Ссылка Windy" value={windyPlannerUrl} on:focus={selectWindyUrlInput} />
           <div class="fr-export-actions">
             <a class="fr-force-handoff" href={windyPlannerUrl} target="_blank" rel="noopener noreferrer" on:click={checkGeneratedLinkFreshness}>Открыть планировщик</a>
+            <button type="button" class="fr-prepare-url" on:click={openCatPlanner} disabled={openingCatPlanner}>Открыть IFR с CAT</button>
           </div>
         </div>
       {:else if windyPlannerNote}
@@ -108,6 +109,7 @@
   import {NAVDATA_GITHUB_REPO} from './navdataConfig';
   import {routeIssues,departureIsoUtc} from './routeGpx';
   import {buildWindyPlannerUrl} from './windyPlannerUrl';
+  import {openPlannerWithCat} from './windyPlannerCat';
   import {prepareGpxPayload,createGpxHref,makeGpxShareFile,triggerGpxDownload} from './gpxDownload';
   import type {ParsedRoute} from './navdb';
 
@@ -143,6 +145,7 @@
   let windyPlannerUrl='';
   let windyPlannerNote='';
   let generatedDepartureUtc='';
+  let openingCatPlanner=false;
 
   function visiblePointSource(source:string):string {
     return source === 'GitHub snapshot' || /X[ -]?Plane/i.test(source) ? 'Навигационная база' : source;
@@ -338,6 +341,18 @@
       windyPlannerUrl='';generatedDepartureUtc='';
       windyPlannerNote='Ссылка не сформирована';
       status='Ссылка устарела. Сформируй URL заново. '+String(err);
+    }
+  }
+  async function openCatPlanner(event:MouseEvent):Promise<void> {
+    checkGeneratedLinkFreshness(event);
+    if (!windyPlannerUrl || openingCatPlanner) return;
+    openingCatPlanner=true;
+    try {
+      await openPlannerWithCat(windyPlannerUrl,config.name);
+    } catch (err) {
+      windyPlannerNote=err instanceof Error ? err.message : 'Не удалось открыть IFR с CAT.';
+    } finally {
+      openingCatPlanner=false;
     }
   }
   function selectWindyUrlInput(event:FocusEvent):void {
