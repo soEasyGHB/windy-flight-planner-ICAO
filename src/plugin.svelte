@@ -18,11 +18,15 @@
       <div class="fr-etd-stack" role="group" aria-label="Дата и время вылета UTC">
         <div>
           <label for="fr-etd-date">Дата вылета (UTC)</label>
-          <input id="fr-etd-date" type="date" bind:value={etdDate} on:input={departureInputChanged} on:change={departureInputChanged} />
+          <div class="fr-etd-control">
+            <input id="fr-etd-date" type="date" bind:value={etdDate} on:input={departureInputChanged} on:change={departureInputChanged} />
+          </div>
         </div>
         <div>
           <label for="fr-etd-time">Время вылета (UTC)</label>
-          <input id="fr-etd-time" type="time" step="60" bind:value={etdTime} on:input={departureInputChanged} on:change={departureInputChanged} />
+          <div class="fr-etd-control">
+            <input id="fr-etd-time" type="time" step="60" bind:value={etdTime} on:input={departureInputChanged} on:change={departureInputChanged} />
+          </div>
         </div>
       </div>
       <div class="fr-export-actions">
@@ -481,8 +485,6 @@
     }
 
     textarea,
-    #fr-etd-date,
-    #fr-etd-time,
     #fr-windy-generated-url {
       box-sizing: border-box;
       width: 100%;
@@ -515,9 +517,9 @@
 
     .fr-etd-stack {
       display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(min(100%, 126px), 1fr));
-      gap: 8px;
-      margin-bottom: 12px;
+      grid-template-columns: repeat(auto-fit, minmax(min(100%, 150px), 1fr));
+      gap: 10px 12px;
+      margin-bottom: 14px;
 
       > div {
         min-width: 0;
@@ -527,18 +529,48 @@
       label { font-size: 12px; }
     }
 
-    /* Center the values within the native date and time controls. */
+    /* Size the field frame in CSS independently of WebKit's native input. */
+    .fr-etd-control {
+      display: flex;
+      box-sizing: border-box;
+      height: 46px;
+      min-width: 0;
+      padding-inline: 8px;
+      border: 1px solid var(--fr-field-border);
+      border-radius: 7px;
+      background: var(--fr-field);
+
+      &:focus-within {
+        outline: 2px solid var(--fr-focus);
+        outline-offset: 2px;
+      }
+    }
+
     #fr-etd-date,
     #fr-etd-time {
       display: flex;
+      flex: 1 1 0;
       align-items: center;
       justify-content: center;
-      height: 44px;
-      padding: 0 8px;
+      box-sizing: border-box;
+      width: 100%;
+      min-width: 0;
+      max-width: 100%;
+      height: 100%;
+      margin: 0;
+      padding: 0;
+      border: 0;
+      box-shadow: none;
+      background: transparent;
+      color: var(--fr-text);
+      -webkit-appearance: none;
+      appearance: none;
       text-align: center;
       font-family: inherit;
       font-variant-numeric: tabular-nums;
       color-scheme: var(--fr-input-scheme);
+
+      &:focus { outline: none; }
 
       &::-webkit-datetime-edit,
       &::-webkit-datetime-edit-fields-wrapper,
@@ -562,15 +594,15 @@
     .fr-export-actions {
       display: flex;
       flex-wrap: wrap;
-      gap: 8px;
+      gap: 10px;
       margin-top: 12px;
 
-      > button { flex: 1 1 112px; }
+      > button { flex: 1 1 105px; }
     }
 
     button {
       box-sizing: border-box;
-      min-height: 44px;
+      min-height: 46px;
       padding: 8px 11px;
       border: 1px solid var(--fr-field-border);
       border-radius: 7px;
@@ -578,6 +610,7 @@
       color: var(--fr-text);
       font: inherit;
       font-weight: 600;
+      line-height: 1.3;
       text-align: center;
       cursor: pointer;
 
@@ -592,9 +625,9 @@
     }
 
     #fr-section-route ~ .fr-buttons > .primary,
-    .fr-prepare-url,
+    .fr-export-actions > .fr-prepare-url,
     .fr-db-actions .primary {
-      flex-basis: 156px;
+      flex: 2 1 148px;
       border-color: #b25d59;
       background: var(--fr-accent);
       color: #fff;
