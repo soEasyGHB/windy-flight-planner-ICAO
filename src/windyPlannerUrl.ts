@@ -23,7 +23,6 @@ export type WindyPlannerLink={
 };
 
 const MAX_URL_LENGTH=6000;
-const DAY_MS=24*60*60*1000;
 const valid=(p:RoutePoint)=>Number.isFinite(p.lat)&&Number.isFinite(p.lon)&&Math.abs(p.lat)<=90&&Math.abs(p.lon)<=180;
 const segmentDistance=(segment:RoutePoint[])=>segment.slice(1).reduce((sum,p,i)=>sum+nm(segment[i],p),0);
 const coordinate=(x:number)=>{
@@ -59,16 +58,4 @@ export function buildWindyPlannerUrl(route:ParsedRoute,departureUtc:string):Wind
     url,requestedDepartureUtc:departureUtc,urlTimeUtc,roundedDepartureUtc,outsideDocumentedSlot,
     partial,from:points[0].ident,to:points[points.length-1].ident,pointsSent:points.length
   };
-}
-
-/** An earlier time of day means arrival on the next UTC day. */
-export function resolveArrivalUtc(departureUtc:string,arrivalTime:string):string {
-  if(!/^([01]\d|2[0-3]):[0-5]\d$/.test(arrivalTime))throw Error('Проверь время прилёта (UTC).');
-  const sameDayArrival=departureIsoUtc(departureUtc.slice(0,10),arrivalTime);
-  const departure=Date.parse(departureUtc);
-  const arrival=Date.parse(sameDayArrival);
-  if(arrival===departure)throw Error('Время прилёта должно отличаться от времени вылета.');
-  return arrival<departure
-    ? new Date(arrival+DAY_MS).toISOString().replace('.000Z','Z')
-    : sameDayArrival;
 }

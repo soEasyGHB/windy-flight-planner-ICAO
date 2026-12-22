@@ -15,7 +15,7 @@
 
     <section class="fr-card" aria-labelledby="fr-section-export">
       <h3 id="fr-section-export">Планировщик полёта</h3>
-      <div class="fr-etd-stack" role="group" aria-label="Время вылета и прилёта UTC">
+      <div class="fr-etd-stack" role="group" aria-label="Дата и время вылета UTC">
         <div>
           <label for="fr-etd-date">Дата вылета (UTC)</label>
           <div class="fr-etd-control">
@@ -28,12 +28,6 @@
             <input id="fr-etd-time" type="time" step="60" bind:value={etdTime} on:input={departureInputChanged} on:change={departureInputChanged} />
           </div>
         </div>
-        <div class="fr-arrival">
-          <label for="fr-eta-time">Время прилёта (UTC)</label>
-          <div class="fr-etd-control">
-            <input id="fr-eta-time" type="time" step="60" bind:value={etaTime} on:input={arrivalInputChanged} on:change={arrivalInputChanged} />
-          </div>
-        </div>
       </div>
       <div class="fr-export-actions">
         <button type="button" class="primary" disabled={!gpxXml} on:click={sharePlannerGpx}>Скачать GPX</button>
@@ -42,12 +36,6 @@
       {#if windyPlannerUrl}
         <div class="fr-url-preview" role="status" aria-live="polite">
           <p class="fr-url-status">{windyPlannerNote}</p>
-          {#if generatedTiming}
-            <p class="fr-speed-summary">
-              <strong>{generatedTiming.speedKnots.toLocaleString('ru-RU')} узл.</strong> для Windy, без поправки на ветер.
-              Прилёт {generatedTiming.arrivalUtc.slice(0,16).replace('T',' ')} UTC.
-            </p>
-          {/if}
           <input id="fr-windy-generated-url" type="text" readonly aria-label="Ссылка Windy" value={windyPlannerUrl} on:focus={selectWindyUrlInput} />
           <div class="fr-export-actions">
             <button type="button" class="fr-prepare-url" on:click={openCatPlanner} disabled={openingCatPlanner}>Открыть в планировщике</button>
@@ -124,8 +112,7 @@
   import {NAVDATA_GITHUB_REPO} from './navdataConfig';
   import {routeIssues,departureIsoUtc} from './routeGpx';
   import {buildWindyPlannerUrl} from './windyPlannerUrl';
-  import {calculateWindyFlightTiming,openPlannerWithCat} from './windyPlannerCat';
-  import type {WindyFlightTiming} from './windyPlannerCat';
+  import {openPlannerWithCat} from './windyPlannerCat';
   import {prepareGpxPayload,createGpxHref,makeGpxShareFile,triggerGpxDownload} from './gpxDownload';
   import type {ParsedRoute} from './navdb';
 
@@ -138,7 +125,6 @@
   let routeText='EHAM DCT EDDF DCT LTFM DCT OMDB';
   let etdDate=initialETD.slice(0,10);
   let etdTime=initialETD.slice(11,16);
-  let etaTime='';
   let showDiagnostics=true;
   let status='Навигационная база загружается.';
   let parsed:ParsedRoute|null=null;
@@ -162,8 +148,6 @@
   let windyPlannerUrl='';
   let windyPlannerNote='';
   let generatedDepartureUtc='';
-  let generatedArrivalTime='';
-  let generatedTiming:WindyFlightTiming|undefined;
   let openingCatPlanner=false;
 
   function visiblePointSource(source:string):string {
@@ -175,7 +159,7 @@
   function saveDeparture():void {
     try {
       departureIsoUtc(etdDate,etdTime);
-      localStorage.setItem(DEPARTURE_KEY,JSON.stringify({etdDate,etdTime,etaTime}));
+      localStorage.setItem(DEPARTURE_KEY,JSON.stringify({etdDate,etdTime}));
     } catch (_err) { /* invalid entry or private mode: do not save */ }
   }
   function departureInputChanged(event?:Event):void {
@@ -186,11 +170,6 @@
     if(field?.id==='fr-etd-time')etdTime=field.value;
     saveDeparture();
     prepareGpxDownload();
-  }
-  function arrivalInputChanged(event:Event):void {
-    etaTime=(event.currentTarget as HTMLInputElement).value;
-    saveDeparture();
-    clearPlannerLink();
   }
   function savePreferences():void {
     try {localStorage.setItem(SETTINGS_KEY,JSON.stringify({showDiagnostics}));} catch (_err) { /* private mode */ }
@@ -211,14 +190,13 @@
       // One-time migration from the previous flight planner, retaining ETD only.
       if(!departure)departure=localStorage.getItem('windy-flight-route-analyzer:flight:v1');
       if(departure){
-        const value=JSON.parse(departure) as {etdDate?:unknown;etdTime?:unknown;etaTime?:unknown};
+        const value=JSON.parse(departure) as {etdDate?:unknown;etdTime?:unknown};
         if(typeof value.etdDate==='string'&&typeof value.etdTime==='string'){
           try {
             departureIsoUtc(value.etdDate,value.etdTime);
             etdDate=value.etdDate;etdTime=value.etdTime;
           } catch (_err) { /* Keep a valid default for invalid saved ETD */ }
         }
-        if(typeof value.etaTime==='string' && /^([01]\d|2[0-3]):[0-5]\d$/.test(value.etaTime))etaTime=value.etaTime;
       }
       const prefs=JSON.parse(localStorage.getItem(SETTINGS_KEY)||'{}') as {showDiagnostics?:unknown};
       if(typeof prefs.showDiagnostics==='boolean')showDiagnostics=prefs.showDiagnostics;
@@ -228,11 +206,7 @@
     if(gpxDownloadHref.startsWith('blob:')) {
       try {URL.revokeObjectURL(gpxDownloadHref);} catch (_err) { /* unsupported WebView */ }
     }
-    gpxDownloadHref='';gpxXml='';gpxIsPartial=false;
-    clearPlannerLink();
-  }
-  function clearPlannerLink():void {
-    windyPlannerUrl='';windyPlannerNote='';generatedDepartureUtc='';generatedArrivalTime='';generatedTiming=undefined;
+    gpxDownloadHref='';gpxXml='';gpxIsPartial=false;windyPlannerUrl='';windyPlannerNote='';generatedDepartureUtc='';
   }
   function prepareGpxDownload():void {
     clearGpxDownload();
@@ -332,39 +306,28 @@
     const time=timeField?.value??etdTime;
     return {date,time,iso:departureIsoUtc(date,time)};
   }
-  function currentArrivalTime():string {
-    const field=typeof document==='undefined'?null:document.getElementById('fr-eta-time') as HTMLInputElement|null;
-    if(field?.validity?.badInput)throw Error('Проверь время прилёта (UTC).');
-    return field?.value??etaTime;
-  }
 
   function generateWindyPlannerLink():void {
     // The native iPad picker can display a new value before Svelte has
     // propagated bind:value. Always read the actual inputs on this click.
-    clearPlannerLink();
-    let arrivalTime='';
+    windyPlannerUrl='';windyPlannerNote='';generatedDepartureUtc='';
     try {
       const {date:nextDate,time:nextTime,iso:requestedUtc}=currentDeparture();
-      arrivalTime=currentArrivalTime();
       if(!parsed)throw Error('Сначала построй маршрут');
       // Synchronize ETD and the GPX, THEN create an independent URL preview.
-      etdDate=nextDate;etdTime=nextTime;etaTime=arrivalTime;
+      etdDate=nextDate;etdTime=nextTime;
       saveDeparture();
       prepareGpxDownload();
       const link=buildWindyPlannerUrl(parsed,requestedUtc);
-      generatedTiming=arrivalTime?calculateWindyFlightTiming(link,arrivalTime):undefined;
       windyPlannerUrl=link.url;
       generatedDepartureUtc=requestedUtc;
-      generatedArrivalTime=arrivalTime;
       windyPlannerNote='Ссылка сформирована';
-      status=(generatedTiming
-        ? `Открытие IFR: вылет ${requestedUtc}, прилёт ${generatedTiming.arrivalUtc}, скорость ${generatedTiming.speedKnots} узл. без поправки на ветер. `
-        : `URL: выбрано ${requestedUtc}; передано ${link.urlTimeUtc} (ближайший полный час). `+
-          (link.outsideDocumentedSlot?'Windy документирует только трёхчасовые слоты: этот час может быть проигнорирован. ':''))+
+      status=`URL: выбрано ${requestedUtc}; передано ${link.urlTimeUtc} (ближайший полный час). `+
+        (link.outsideDocumentedSlot?'Windy документирует только трёхчасовые слоты: этот час может быть проигнорирован. ':'')+
         (link.partial?'ВНИМАНИЕ: передан только самый длинный подтверждённый участок.':'');
     }catch(err) {
-      clearPlannerLink();
-      windyPlannerNote=arrivalTime && err instanceof Error ? err.message : 'Ссылка не сформирована';
+      windyPlannerUrl='';generatedDepartureUtc='';
+      windyPlannerNote='Ссылка не сформирована';
       status='Не удалось сформировать ссылку: '+String(err);
     }
   }
@@ -372,11 +335,10 @@
     // Safari can show a changed date/time before emitting an input event.
     try {
       const current=currentDeparture().iso;
-      if(!windyPlannerUrl || current!==generatedDepartureUtc || currentArrivalTime()!==generatedArrivalTime)
-        throw Error('Дата или время изменились после формирования ссылки');
+      if(!windyPlannerUrl||current!==generatedDepartureUtc)throw Error('Дата или время изменились после формирования ссылки');
       return true;
     }catch(err) {
-      clearPlannerLink();
+      windyPlannerUrl='';generatedDepartureUtc='';
       windyPlannerNote='Ссылка не сформирована';
       status='Ссылка устарела. Сформируй URL заново. '+String(err);
       return false;
@@ -386,7 +348,7 @@
     if (openingCatPlanner || !checkGeneratedLinkFreshness()) return;
     openingCatPlanner=true;
     try {
-      await openPlannerWithCat(windyPlannerUrl,config.name,generatedTiming);
+      await openPlannerWithCat(windyPlannerUrl,config.name);
     } catch (err) {
       windyPlannerNote=err instanceof Error ? err.message : 'Не удалось открыть планировщик.';
     } finally {
@@ -549,8 +511,7 @@
     #fr-route-input,
     #fr-windy-generated-url,
     #fr-etd-date,
-    #fr-etd-time,
-    #fr-eta-time {
+    #fr-etd-time {
       @media (pointer: coarse) { font-size: 16px; }
     }
 
@@ -566,11 +527,6 @@
       }
 
       label { font-size: 12px; }
-    }
-
-    .fr-arrival {
-      grid-column-start: 1;
-      grid-column-end: -1;
     }
 
     /* Size the field frame in CSS independently of WebKit's native input. */
@@ -591,8 +547,7 @@
     }
 
     #fr-etd-date,
-    #fr-etd-time,
-    #fr-eta-time {
+    #fr-etd-time {
       display: flex;
       flex: 1 1 0;
       align-items: center;
@@ -700,12 +655,6 @@
       margin: 0 0 8px;
       color: var(--fr-muted);
       font-weight: 600;
-    }
-
-    .fr-speed-summary {
-      margin: 0 0 8px;
-      color: var(--fr-muted);
-      font-size: 12px;
     }
 
     #fr-windy-generated-url {

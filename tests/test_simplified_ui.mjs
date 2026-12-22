@@ -10,7 +10,6 @@ assert(main.includes('id="fr-section-export"'));
 assert(main.includes('class="fr-etd-stack"'), 'Grouped UTC inputs');
 assert(main.includes('id="fr-etd-date" type="date" bind:value={etdDate}'));
 assert(main.includes('id="fr-etd-time" type="time" step="60" bind:value={etdTime}'));
-assert(main.includes('id="fr-eta-time" type="time" step="60" bind:value={etaTime}'));
 assert(main.includes('on:change={departureInputChanged}'));
 assert(main.includes('on:input={departureInputChanged} on:change={departureInputChanged}'), 'Capture both date/time events');
 assert(src.includes('prepareGpxPayload(parsed,{departureUtc,routeText})'), 'GPX must contain departure UTC');
