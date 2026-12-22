@@ -69,7 +69,15 @@ try {
         };
       }
     },
-    './windyPlannerCat':{openPlannerWithCat:async (...args)=>{catPlannerRequests.push(args);}},
+    './windyPlannerCat':{
+      calculateWindyFlightTiming:(link, arrivalTime)=>({
+        departureTimestamp:Date.parse(link.requestedDepartureUtc),
+        arrivalUtc:`2026-11-16T${arrivalTime}:00Z`,
+        speedKnots:420,
+        speedMps:216.066667
+      }),
+      openPlannerWithCat:async (...args)=>{catPlannerRequests.push(args);}
+    },
     './gpxDownload':{
       prepareGpxPayload:(route,options)=>({
         xml:`<gpx>${options.departureUtc}</gpx>`,filename:'route.gpx',partial:false,pointCount:2,routeCount:1
@@ -98,7 +106,8 @@ try {
     'URL must not be precomputed with potentially stale UTC');
   const dateField={id:'fr-etd-date',value:'2026-11-16'};
   const timeField={id:'fr-etd-time',value:'18:20'};
-  sandbox.document={getElementById:id=>id==='fr-etd-date'?dateField:id==='fr-etd-time'?timeField:null};
+  const arrivalField={id:'fr-eta-time',value:''};
+  sandbox.document={getElementById:id=>id==='fr-etd-date'?dateField:id==='fr-etd-time'?timeField:id==='fr-eta-time'?arrivalField:null};
   vm.runInContext('generateWindyPlannerLink()',sandbox,{timeout:2000});
   const userTestedUrl='https://www.windy.com/route-planner/ifr/55.9726,37.4146;50.0379,8.5622?2026-11-16-18';
   assert.equal(vm.runInContext('windyPlannerUrl',sandbox),userTestedUrl);
@@ -115,7 +124,20 @@ try {
   timeField.value='18:20';
   vm.runInContext('generateWindyPlannerLink()',sandbox,{timeout:2000});
   await vm.runInContext('openCatPlanner()',sandbox,{timeout:2000});
-  assert.deepEqual(catPlannerRequests,[[userTestedUrl,'windy-plugin-flight-route-analyzer']]);
+  assert.deepEqual(catPlannerRequests,[[userTestedUrl,'windy-plugin-flight-route-analyzer',undefined]]);
+
+  arrivalField.value='22:40';
+  vm.runInContext('generateWindyPlannerLink()',sandbox,{timeout:2000});
+  await vm.runInContext('openCatPlanner()',sandbox,{timeout:2000});
+  assert.deepEqual(catPlannerRequests.at(-1),[userTestedUrl,'windy-plugin-flight-route-analyzer',{
+    departureTimestamp:Date.parse('2026-11-16T18:20:00Z'),arrivalUtc:'2026-11-16T22:40:00Z',
+    speedKnots:420,speedMps:216.066667
+  }]);
+  arrivalField.value='23:30';
+  await vm.runInContext('openCatPlanner()',sandbox,{timeout:2000});
+  assert.equal(catPlannerRequests.length,2,'A stale arrival time must not apply the previously calculated speed');
+  arrivalField.value='';
+  vm.runInContext('generateWindyPlannerLink()',sandbox,{timeout:2000});
 
   // Changing either input MUST invalidate the previously generated URL.
   timeField.value='21:00';

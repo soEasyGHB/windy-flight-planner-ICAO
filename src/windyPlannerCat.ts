@@ -1,6 +1,10 @@
 import bcast from '@windy/broadcast';
+import metrics from '@windy/metrics';
 import plugins from '@windy/plugins';
 import store from '@windy/store';
+import { getDistance } from '@windy/utils';
+import { resolveArrivalUtc } from './windyPlannerUrl';
+import type { WindyPlannerLink } from './windyPlannerUrl';
 
 const LOWER_LEVEL = '250h';
 const UPPER_LEVEL = '200h';
@@ -8,23 +12,86 @@ const CAT_RANGE = `${LOWER_LEVEL}-${UPPER_LEVEL}` as const;
 
 let removeControl: (() => void) | undefined;
 
-export async function openPlannerWithCat(plannerUrl: string, pluginName: string): Promise<void> {
+export type WindyFlightTiming = {
+  departureTimestamp: number;
+  arrivalUtc: string;
+  speedMps: number;
+  speedKnots: number;
+};
+
+const routePrefix = '/route-planner/ifr/';
+
+export function calculateWindyFlightTiming(link: WindyPlannerLink, arrivalTime: string): WindyFlightTiming {
+  if (link.partial) throw new Error('Для расчёта скорости нужен маршрут без разрывов и неоднозначных точек.');
+
+  const departureTimestamp = Date.parse(link.requestedDepartureUtc);
+  const arrivalUtc = resolveArrivalUtc(link.requestedDepartureUtc, arrivalTime);
+  const points = new URL(link.url).pathname.slice(routePrefix.length).split(';').map(pair => {
+    const [lat, lon] = pair.split(',').map(Number);
+    return { lat, lon };
+  });
+  let distanceMeters = 0;
+  for (let i = 1; i < points.length; i++) distanceMeters += getDistance(points[i - 1], points[i]);
+  // Windy's IFR timeline uses total distance divided by a constant speed.
+  const durationSeconds = (Date.parse(arrivalUtc) - departureTimestamp) / 1000;
+  const speedMps = distanceMeters / durationSeconds;
+  if (!Number.isFinite(speedMps) || speedMps <= 0) throw new Error('Не удалось рассчитать скорость по длине маршрута и времени полёта.');
+  return { departureTimestamp, arrivalUtc, speedMps, speedKnots: metrics.speed.convertNumber(speedMps, 1, 'kt') };
+}
+
+export async function openPlannerWithCat(plannerUrl: string, pluginName: string, timing?: WindyFlightTiming): Promise<void> {
   const planner = plugins.rplanner;
   if (!planner?.open) throw new Error('В этой версии Windy планировщик IFR недоступен.');
 
   const url = new URL(plannerUrl);
-  const coords = url.pathname.slice('/route-planner/ifr/'.length);
-  const timestamp = Date.parse(url.search.slice(1).replace(/-(\d{2})$/, 'T$1:00Z'));
+  const coords = url.pathname.slice(routePrefix.length);
+  const timestamp = timing?.departureTimestamp ?? Date.parse(url.search.slice(1).replace(/-(\d{2})$/, 'T$1:00Z'));
 
   await store.set('timestamp', timestamp);
   await planner.open({ params: { view: 'ifr', coords } });
   const panel = document.getElementById('plugin-rplanner');
   if (!planner.isOpen || !panel) throw new Error('Не удалось открыть планировщик IFR.');
 
-  bcast.emit('rqstClose', pluginName);
   removeControl?.();
   removeControl = attachCatSelector(panel);
   await store.set('overlay', 'turbulence');
+  if (timing) await applyIfrSpeed(panel, timing.speedMps);
+  bcast.emit('rqstClose', pluginName);
+}
+
+function waitForSpeedControls(panel: HTMLElement): Promise<{input: HTMLInputElement; toggle: HTMLElement}> {
+  return new Promise((resolve, reject) => {
+    const observer = new MutationObserver(check);
+    const timeout = window.setTimeout(() => {
+      observer.disconnect();
+      reject(new Error('Windy не показал поле скорости IFR.'));
+    }, 8000);
+    function check(): void {
+      const input = panel.querySelector<HTMLInputElement>('.rplanner-speed__input');
+      const toggle = input?.closest('.rplanner-speed')?.querySelector<HTMLElement>('[role="checkbox"][aria-checked]');
+      if (!input || input.disabled || !toggle) return;
+      observer.disconnect();
+      window.clearTimeout(timeout);
+      resolve({input, toggle});
+    }
+    observer.observe(panel, {childList: true, subtree: true, attributes: true, attributeFilter: ['aria-checked', 'disabled']});
+    check();
+  });
+}
+
+async function applyIfrSpeed(panel: HTMLElement, speedMps: number): Promise<void> {
+  const {input, toggle} = await waitForSpeedControls(panel);
+  // Drive the normal input callback even when Windy has already loaded its IFR store.
+  const speed = metrics.speed.convertNumber(speedMps, 8);
+  if (!Number.isFinite(speed) || speed < Number(input.min || 1)) throw new Error('Расчётная скорость ниже минимума поля Windy.');
+  input.value = String(speed);
+  input.dispatchEvent(new Event('input', {bubbles: true}));
+  if (toggle.getAttribute('aria-checked') === 'false') toggle.click();
+  await new Promise<void>(resolve => requestAnimationFrame(() => resolve()));
+  const setSpeed = store.get('rplannerMotionSpeed').ifr;
+  if (!Number.isFinite(setSpeed) || Math.abs(setSpeed - speedMps) > 0.0001 || toggle.getAttribute('aria-checked') !== 'true') {
+    throw new Error('Windy не применил расчётную скорость IFR.');
+  }
 }
 
 function attachCatSelector(panel: HTMLElement): () => void {
