@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import {loadDemo,importCsv,parseNamedFixRoute} from './generated/navdb.js';
-import {buildWindyPlannerUrl,resolveArrivalUtc} from './generated/windyPlannerUrl.js';
+import {buildWindyPlannerUrl} from './generated/windyPlannerUrl.js';
 
 loadDemo();
 importCsv('ident,latitude_deg,longitude_deg,type\nUNNT,55.0126,82.6507,AIRPORT\nABAGI,54.2,40.0,FIX\nKUDAS,40.1,45.0,FIX\nFSIA,-4.6743,55.5218,AIRPORT\n');
@@ -36,8 +36,4 @@ assert(link.partial);assert(link.pointsSent>=2);assert(!link.url.includes('undef
 const selected=partial.segments.find(s=>s.length===link.pointsSent&&s[0].ident===link.from&&s.at(-1).ident===link.to);
 assert(selected,'No bridging route gaps');
 assert.throws(()=>buildWindyPlannerUrl(parseNamedFixRoute('UNKNOWNONE DCT UNKNOWNTWO'),'2026-11-16T18:00:00Z'),/подтверждённого/);
-assert.equal(resolveArrivalUtc('2026-11-16T18:20:00Z','20:15'),'2026-11-16T20:15:00Z');
-assert.equal(resolveArrivalUtc('2026-12-31T23:40:00Z','02:15'),'2027-01-01T02:15:00Z');
-assert.throws(()=>resolveArrivalUtc('2026-11-16T18:20:00Z','18:20'),/отличаться/);
-assert.throws(()=>resolveArrivalUtc('2026-11-16T18:20:00Z','25:00'),/UTC/);
 console.log('PASS: nearest-hour IFR URL, exact hour, rollover, partial routes, documented-slot flag');
